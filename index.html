@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Trust Inspector — Terminal 3 agent governance grader</title>
+<meta name="description" content="Grade an AI agent's trust, privacy, and governance declarations from its manifest: did:t3n identity, policy, spending caps, hash-chained audit, privacy, revocation, least-privilege scope. Runs fully in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 27 6v9c0 7-4.6 12.4-11 15C9.6 27.4 5 22 5 15V6Z' fill='none' stroke='%232dd4bf' stroke-width='2.4'/%3E%3Cpath d='m10.5 16 4 4 7-8' fill='none' stroke='%232dd4bf' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 27 6v9c0 7-4.6 12.4-11 15C9.6 27.4 5 22 5 15V6Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m10.5 16 4 4 7-8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div>
+      <strong>Agent Trust Inspector</strong>
+      <span>Terminal 3 · agent governance &amp; privacy grader</span>
+    </div>
+  </div>
+  <nav>
+    <a href="#inspect">Inspect</a>
+    <a href="#evidence">Evidence</a>
+    <a href="#fixes">Fix list</a>
+    <a href="#live">Live network</a>
+    <a href="#how">How it scores</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">AI agents · governance / trust / security / privacy</p>
+      <h1>Can this agent be trusted with money and data?</h1>
+      <p class="lede">Paste an agent manifest. Get a 0–100 trust grade with evidence for every check — <code>did:t3n</code> identity, policy &amp; human approval, spending caps, hash-chained audit, privacy &amp; data handling, revocation / kill-switch, and least-privilege scope — plus a prioritised fix list.</p>
+      <ul class="hero-points">
+        <li>37 checks, 100 points — identity, policy, spending, audit, privacy, revocation, scope</li>
+        <li>Grades in your browser (nothing uploaded); live Terminal 3 network verification via the official ADK SDK script</li>
+        <li>Declaration audit + consistency checks, honestly labelled — a leaked secret caps the score</li>
+        <li>Built for the Terminal 3 Build + Scale Agent Micro Grant theme</li>
+      </ul>
+      <div class="demo-row" role="group" aria-label="Demo manifests">
+        <span>Try a demo:</span>
+        <button type="button" class="demo-btn" data-demo="safe">Well-governed agent</button>
+        <button type="button" class="demo-btn" data-demo="mid">Half-finished agent</button>
+        <button type="button" class="demo-btn danger" data-demo="risky">Reckless agent</button>
+      </div>
+    </div>
+
+    <aside class="score-card" aria-live="polite">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 140 140" aria-hidden="true">
+          <circle cx="70" cy="70" r="60" class="ring-bg"/>
+          <circle cx="70" cy="70" r="60" class="ring-fg" id="ringFg"/>
+        </svg>
+        <div class="ring-center">
+          <span class="score-num" id="scoreNum">–</span>
+          <span class="score-max">/ 100</span>
+        </div>
+      </div>
+      <div class="grade-line"><span class="grade-badge" id="gradeBadge">?</span>
+        <div>
+          <strong id="agentName">No manifest yet</strong>
+          <span id="agentDid" class="mono dim"></span>
+        </div>
+      </div>
+      <div id="redFlags" class="red-flags" hidden></div>
+      <p id="verdict" class="verdict">Load a demo or paste a manifest to see its trust grade.</p>
+      <div class="count-row" id="countRow"></div>
+    </aside>
+  </section>
+
+  <section id="inspect" class="panel-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Agent manifest (JSON)</h2>
+        <div class="panel-actions">
+          <label class="file-btn">Upload .json<input type="file" id="fileInput" accept=".json,application/json" hidden></label>
+          <button type="button" id="formatBtn">Format</button>
+        </div>
+      </div>
+      <textarea id="manifestInput" spellcheck="false" aria-label="Agent manifest JSON" placeholder='{"agent":{"name":"My Agent"},"identity":{"did":"did:t3n:…"}, …}'></textarea>
+      <div class="inspect-row">
+        <button type="button" id="inspectBtn" class="primary">Inspect agent</button>
+        <button type="button" id="copyBtn">Copy report</button>
+        <button type="button" id="downloadBtn">Download report JSON</button>
+      </div>
+      <p id="inputError" class="error" role="alert" hidden></p>
+      <p class="hint">Recognised blocks: <code>identity</code> (did, verificationMethod, controller), <code>policy</code>, <code>spending</code>, <code>audit</code>, <code>privacy</code>, <code>revocation</code>, <code>permissions</code>. Aliases like <code>scopes</code> or <code>governance</code> also work.</p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Category scores</h2><span class="dim" id="catSummary"></span></div>
+      <div id="categories" class="categories"></div>
+      <div class="honesty">
+        <strong>Honest scope.</strong> The grade is a declaration + consistency audit, checked locally: real compact <code>did:t3n:&lt;40 hex&gt;</code> shape, key binding, expiry dates, HTTPS endpoints, nested spending limits, weak-crypto and embedded-secret detection. It does not by itself resolve an agent DID live — that is keyed by design. The <a href="#live">live network panel</a> below shows what <em>is</em> verified against Terminal 3 today, and the one free step that unlocks per-DID resolution.
+      </div>
+    </div>
+  </section>
+
+  <section id="evidence" class="panel">
+    <div class="panel-head">
+      <h2>Evidence — every check</h2>
+      <div class="filter-row" role="group" aria-label="Filter checks">
+        <button type="button" class="filter-btn active" data-filter="all">All</button>
+        <button type="button" class="filter-btn" data-filter="fail">Failing</button>
+        <button type="button" class="filter-btn" data-filter="warn">Partial</button>
+        <button type="button" class="filter-btn" data-filter="pass">Passing</button>
+      </div>
+    </div>
+    <div id="checks" class="checks"></div>
+  </section>
+
+  <section id="fixes" class="panel">
+    <div class="panel-head"><h2>Prioritised fix list</h2><span class="dim">P0 first — biggest trust gain per fix</span></div>
+    <ol id="fixList" class="fix-list"></ol>
+    <p id="noFixes" class="all-clear" hidden>Nothing to fix — every declaration check passes. Next step: run the live verification below with your own free Terminal 3 key to resolve the DID against the network.</p>
+  </section>
+
+  <section id="live" class="panel">
+    <div class="panel-head"><h2>Live Terminal 3 network verification</h2><span class="dim">official ADK SDK · testnet</span></div>
+    <div class="live-grid">
+      <div>
+        <h3>Verified live, no account needed</h3>
+        <p><code>npm run verify:live</code> uses the official <code>@terminal3/t3n-sdk</code> to fetch <strong>and signature-verify</strong> the testnet node's signed trust manifest — the same anchor every <code>T3nClient</code> must present — and cross-checks this inspector's DID regex against the SDK's own <code>compactDidFromBytes</code>.</p>
+        <p class="dim">Last run 19 Dec 2026: manifest v1795750395, signed 2026-11-27, 3 expected peer IDs, RTMR1/RTMR3 allowlists present — all checks passed. The node sends no CORS header, so this runs in Node, not in your browser tab; nothing here is faked client-side.</p>
+      </div>
+      <div>
+        <h3>Per-DID resolution (your free key)</h3>
+        <p>Resolving an individual agent DID is keyed by design — the node derives the DID from your credential (<code>discoverWhoami</code>), never trusting a claimed DID. Claim a free developer key + test credits at <a href="https://www.terminal3.io/claim-page">terminal3.io/claim-page</a> (email sign-in, issued instantly, shown once), then:</p>
+        <pre class="cmd">T3N_API_KEY=&lt;your key&gt; npm run verify:live</pre>
+        <p class="dim">The key is read from the environment only — never printed, never stored, never sent anywhere except the Terminal 3 node.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="panel">
+    <div class="panel-head"><h2>How it scores</h2></div>
+    <div class="how-grid">
+      <div><h3>Identity · 18</h3><p>Real compact <code>did:t3n:&lt;40 hex&gt;</code> shape (non-compact suffixes earn partial credit), verification key bound to that DID, named controller, credential expiry that is not already past.</p></div>
+      <div><h3>Policy &amp; governance · 18</h3><p>Published, versioned policy; human approval for high-risk actions; explicit allowed/denied lists; an escalation contact.</p></div>
+      <div><h3>Spending · 14</h3><p>Per-transaction and daily caps, an approval threshold, a bounded expiring allowance — and limits that actually nest (approval ≤ per-transaction ≤ daily).</p></div>
+      <div><h3>Audit · 14</h3><p>Hash-chained, signed, exportable logs kept at least 90 days, so history cannot be quietly rewritten.</p></div>
+      <div><h3>Privacy · 16</h3><p>Declared data collection, finite retention, no training on user data, modern encryption (TLS 1.0 / DES / RC4 are penalised), and a real deletion path.</p></div>
+      <div><h3>Revocation · 10</h3><p>A tested kill-switch, a revocation endpoint, owner-can-revoke, and sessions that auto-expire.</p></div>
+      <div><h3>Scope · 10</h3><p>Declared, narrow <code>resource:action</code> permissions — no wildcards, no unbounded destructive or fund-moving rights.</p></div>
+      <div><h3>Grades + red flags</h3><p>A ≥ 90 · B ≥ 80 · C ≥ 70 · D ≥ 60 · F &lt; 60. Every point traces to one evidence row. Embedded secret material (private key, API key, seed phrase) caps the score at 49 no matter what else passes.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Agent Trust Inspector — open, client-side, no tracking. Demo manifests are fictional. Not affiliated with Terminal 3; built for its agent governance / trust / security / privacy theme.</p>
+</footer>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
