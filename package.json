@@ -1,0 +1,16 @@
+{
+  "name": "agent-trust-inspector",
+  "version": "1.1.0",
+  "description": "Grade an AI agent's trust, privacy, and governance declarations from its manifest (compact did:t3n identity, policy, spending caps, hash-chained audit, privacy, revocation, least-privilege scope; 37 checks). Browser app is zero-dependency; optional live Terminal 3 trust-manifest verification via the official ADK SDK.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 -m http.server 8765",
+    "verify:live": "node scripts/verify-live.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@terminal3/t3n-sdk": "5.49.0"
+  }
+}
